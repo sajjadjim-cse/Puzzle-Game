@@ -1,0 +1,402 @@
+:root {
+    --bg-wood: #2c241b;
+    --panel-bg: rgba(30, 30, 40, 0.95);
+    --accent: #4cc9f0;
+    --success: #4ade80;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --shadow-soft: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+    --border-glass: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+* {
+    box-sizing: border-box;
+    /* Prevent text selection while playing */
+    user-select: none;
+    -webkit-user-select: none;
+    /* Prevent tap highlighting on mobile */
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background-color: var(--bg-wood);
+    background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.02) 0px, rgba(255, 255, 255, 0.02) 2px, transparent 2px, transparent 8px),
+        linear-gradient(to bottom, #2c241b, #1a1510);
+    color: var(--text-main);
+    margin: 0;
+    height: 100vh;
+    /* Fix for mobile browser address bars resizing the viewport */
+    height: 100dvh; 
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* --- HUD / Header --- */
+.hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.8rem 1.5rem;
+    background: var(--panel-bg);
+    border-bottom: var(--border-glass);
+    backdrop-filter: blur(10px);
+    z-index: 20;
+    box-shadow: var(--shadow-soft);
+    flex-wrap: wrap; /* Allow wrapping on small screens */
+    gap: 10px;
+}
+
+.brand {
+    font-weight: 800;
+    font-size: 1.2rem;
+    background: linear-gradient(90deg, var(--accent), #4361ee);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+.stats-container {
+    display: flex;
+    gap: 20px;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.stat-item b {
+    color: var(--text-main);
+    font-size: 1rem;
+}
+
+.controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+/* --- Buttons --- */
+.btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: var(--border-glass);
+    color: var(--text-main);
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    /* Better touch targets */
+    min-height: 36px;
+}
+
+.btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateY(-1px);
+}
+
+.btn:active {
+    transform: scale(0.96);
+}
+
+.btn-primary {
+    background: var(--accent);
+    color: #000;
+    font-weight: 600;
+    border: none;
+}
+
+input[type="file"] {
+    display: none;
+}
+
+/* --- Main Layout --- */
+.game-layout {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+    /* Default: Desktop (Row) */
+    flex-direction: row; 
+}
+
+/* Sidebar for pieces */
+.sidebar {
+    width: 260px;
+    background: rgba(15, 15, 20, 0.8);
+    border-right: var(--border-glass);
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+    transition: all 0.3s ease;
+}
+
+.sidebar-header {
+    padding: 10px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    border-bottom: var(--border-glass);
+    background: rgba(0, 0, 0, 0.2);
+}
+
+#piece-pool {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+    /* Default: Grid for Desktop side-panel */
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    align-content: start;
+}
+
+/* Custom Scrollbar */
+#piece-pool::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+#piece-pool::-webkit-scrollbar-track { background: transparent; }
+#piece-pool::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+}
+
+/* Board Area */
+.board-wrapper {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.5);
+    background: rgba(0,0,0,0.1);
+}
+
+#game-board {
+    position: relative;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 4px;
+    /* Important for touch */
+    touch-action: none; 
+}
+
+canvas#guide-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0.1;
+    pointer-events: none;
+    transition: opacity 0.3s;
+}
+
+/* --- Puzzle Piece Styles --- */
+.puzzle-piece {
+    position: absolute;
+    filter: drop-shadow(2px 3px 2px rgba(0, 0, 0, 0.4));
+    cursor: grab;
+    transition: transform 0.1s, filter 0.2s;
+    touch-action: none;
+}
+
+/* Piece in the sidebar (static position) */
+.puzzle-piece.in-pool {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    transform: scale(0.8) !important; /* Slightly smaller in pool */
+    margin: auto;
+    cursor: grab;
+    /* Ensure pieces don't overflow their grid cells */
+    max-width: 100%; 
+    max-height: 100%;
+}
+
+.puzzle-piece:active {
+    cursor: grabbing;
+    z-index: 100 !important;
+    filter: drop-shadow(5px 10px 10px rgba(0, 0, 0, 0.6));
+    transform: scale(1.05);
+}
+
+.puzzle-piece.snapped {
+    pointer-events: none;
+    z-index: 1;
+    filter: none;
+    transition: all 0.3s ease;
+}
+
+/* --- Overlays & Modals --- */
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(5px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+}
+
+.overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.modal-card {
+    background: var(--panel-bg);
+    padding: 2rem;
+    margin: 1rem;
+    border-radius: 1rem;
+    border: var(--border-glass);
+    text-align: center;
+    max-width: 400px;
+    width: 90%;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+    transform: translateY(20px);
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.overlay.active .modal-card { transform: translateY(0); }
+
+.progress-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 4px;
+    background: var(--success);
+    width: 0%;
+    transition: width 0.3s;
+}
+
+#confetti-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 999;
+}
+
+select {
+    background-color: rgba(255, 255, 255, 0.05);
+    color: var(--text-main);
+    border: var(--border-glass);
+    padding: 8px;
+    border-radius: 6px;
+}
+
+select option {
+    background-color: #1e1e28;
+    color: var(--text-main);
+}
+
+/* =========================================
+   RESPONSIVE DESIGN (The New Updates)
+   ========================================= */
+
+/* Tablets (Portrait) & Mobile Landscape */
+@media (max-width: 1024px) {
+    .hud {
+        padding: 0.5rem 1rem;
+    }
+    
+    .game-layout {
+        flex-direction: column; /* Stack vertically */
+    }
+
+    /* Move Board to visual top, Sidebar to bottom */
+    .board-wrapper {
+        order: 1; 
+        flex: 1;
+    }
+
+    .sidebar {
+        order: 2;
+        width: 100%; /* Full width */
+        height: 140px; /* Fixed height for bottom tray */
+        border-right: none;
+        border-top: var(--border-glass);
+        flex-direction: row; /* Horizontal header + content */
+    }
+
+    .sidebar-header {
+        writing-mode: vertical-rl; /* Vertical text label */
+        text-orientation: mixed;
+        padding: 5px;
+        border-bottom: none;
+        border-right: var(--border-glass);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 30px;
+    }
+
+    #piece-pool {
+        /* Horizontal Scroll Strip */
+        display: flex;
+        flex-direction: row;
+        grid-template-columns: none;
+        overflow-x: auto;
+        overflow-y: hidden;
+        align-items: center;
+        padding: 10px;
+    }
+    
+    .puzzle-piece.in-pool {
+        margin: 0 10px;
+        flex-shrink: 0; /* Don't squash pieces */
+    }
+}
+
+/* Mobile Phones (Portrait) */
+@media (max-width: 600px) {
+    .hud {
+        justify-content: center;
+        gap: 15px;
+    }
+
+    .brand {
+        width: 100%;
+        justify-content: center;
+        margin-bottom: 5px;
+    }
+
+    .stats-container {
+        width: 100%;
+        justify-content: space-around;
+        font-size: 0.8rem;
+    }
+
+    .controls {
+        width: 100%;
+        justify-content: space-between;
+    }
+    
+    .controls .btn {
+        flex: 1; /* Make buttons fill width equally */
+        font-size: 0.75rem;
+        padding: 6px;
+    }
+    
+    #difficulty {
+        max-width: 100px;
+    }
+
+    /* Make the tray slightly smaller on phones */
+    .sidebar {
+        height: 120px; 
+    }
+}
